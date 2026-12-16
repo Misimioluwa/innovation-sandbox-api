@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 638
+ETag: W/"27e-sR4OUlTcZSmqVBZ482A7F0bncVU"
+Date: Wed, 16 Dec 2026 01:58:00 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[{"id":1,"title":"AI Travel Assistant","description":"An AI assistant that helps customers find suitable travel extras.","submittedBy":"Misimi","category":"Artificial Intelligence","votes":14,"status":"Submitted"},{"id":2,"title":"Automated Cloud Cost Optimisation","description":"Identify underutilised cloud resources and recommend savings.","submittedBy":"John","category":"Cloud Computing","votes":8,"status":"Submitted"},{"id":3,"title":"Intelligent Fraud Detection","description":"Identify suspicious booking activities using behavioural analysis.","submittedBy":"Sarah","category":"Cyber Security","votes":15,"status":"Submitted"}]
