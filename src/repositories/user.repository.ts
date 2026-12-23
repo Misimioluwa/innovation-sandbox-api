@@ -1,7 +1,7 @@
 import pool from "../config/database.js";
-import type { PublicUser } from "../models/user.model.js";
-import type { User } from "../models/user.model.js";
+import type { PublicUser, User } from "../models/user.model.js";
 
+/** Inserts a new user and returns undefined if the email is already registered. */
 export async function insertUser(
     name: string,
     email: string,
@@ -18,9 +18,8 @@ export async function insertUser(
     return result.rows[0];
 }
 
-export async function findByEmail(
-    email: string
-): Promise<User | undefined> {
+/** Fetches a full user record (including passwordHash) for credential verification. */
+export async function findByEmail(email: string): Promise<User | undefined> {
     const result = await pool.query<User>(
         `SELECT id, name, email, role,
                 password_hash AS "passwordHash"
@@ -31,6 +30,8 @@ export async function findByEmail(
 
     return result.rows[0];
 }
+
+/** Fetches non-sensitive user fields safe to attach to requests and return to clients. */
 export async function findPublicById(
     id: number
 ): Promise<PublicUser | undefined> {

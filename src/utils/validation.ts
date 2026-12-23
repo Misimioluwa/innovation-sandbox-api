@@ -9,6 +9,11 @@ export const FIELD_LIMITS = {
     pass: 128
 } as const;
 
+const MIN_PASSWORD_LENGTH = 15;
+
+const EMAIL_PATTERN =
+    /^(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i;
+
 export function isValidStatus(value: unknown): value is IdeaStatus {
     return (
         value === "Submitted" ||
@@ -19,6 +24,7 @@ export function isValidStatus(value: unknown): value is IdeaStatus {
     );
 }
 
+/** Validates that a value is a non-empty string within an optional max length. */
 export function isValidString(
     value: unknown,
     maxLength?: number
@@ -39,6 +45,7 @@ export function isValidString(
     return true;
 }
 
+/** Strictly parses a digits-only string into a positive safe integer, or null. */
 export function parsePositiveId(value: unknown): number | null {
     if (typeof value !== "string" || !/^\d+$/.test(value)) {
         return null;
@@ -51,7 +58,8 @@ export function parsePositiveId(value: unknown): number | null {
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-export function validEmail(value: unknown, maxLen?: number): boolean {
+
+export function validEmail(value: unknown, maxLen?: number): value is string {
     if (typeof value !== "string") {
         return false;
     }
@@ -61,15 +69,14 @@ export function validEmail(value: unknown, maxLen?: number): boolean {
         return false;
     }
 
-    const re =
-  /^(([^<>()[\]\.,;:\s@\"]+(\.[^<>()[\]\.,;:\s@\"]+)*)|(\".+\"))@(([^<>()[\]\.,;:\s@\"]+\.)+[^<>()[\]\.,;:\s@\"]{2,})$/i;
-    return re.test(email);
+    return EMAIL_PATTERN.test(email);
 }
 
-export function validPass(value:unknown, maxLen: number): boolean {
+/** Validates password length constraints without trimming whitespace. */
+export function validPass(value: unknown, maxLen: number): value is string {
     if (typeof value !== "string") {
         return false;
     }
 
-    return value.length <= maxLen && value.length >= 15;
+    return value.length >= MIN_PASSWORD_LENGTH && value.length <= maxLen;
 }

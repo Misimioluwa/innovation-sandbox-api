@@ -25,3 +25,18 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (role IN ('user', 'admin')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE ideas
+ADD COLUMN IF NOT EXISTS user_id INTEGER
+REFERENCES users(id) ON DELETE RESTRICT;
+
+CREATE TABLE IF NOT EXISTS idea_votes (
+    idea_id INTEGER NOT NULL
+        REFERENCES ideas(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL
+        REFERENCES users(id) ON DELETE RESTRICT,
+    created_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (idea_id, user_id)
+);

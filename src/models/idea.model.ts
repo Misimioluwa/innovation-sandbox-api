@@ -6,6 +6,7 @@ export interface Idea {
     category: string;
     votes: number;
     status: IdeaStatus;
+    userId: number | null;
 }
 
 export type IdeaStatus =
@@ -21,3 +22,13 @@ export interface IdeaFilters {
     status?: IdeaStatus;
     sort?: "votes";
 }
+
+/** Allowed mutable fields when updating an existing idea. */
+export type UpdateIdeaInput = Partial<
+    Pick<Idea, "title" | "description" | "category" | "status">
+>;
+
+export type VoteResult =
+    | { outcome: "voted"; idea: Idea }
+    | { outcome: "not_found" }
+    | { outcome: "already_voted" };

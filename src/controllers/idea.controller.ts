@@ -1,15 +1,21 @@
 import type { Request, Response, NextFunction } from "express";
-import type { Idea } from "../models/idea.model.js";
+import * as ideaService from "../services/idea.service.js";
+import type { Idea, UpdateIdeaInput } from "../models/idea.model.js";
 import {
     FIELD_LIMITS,
+    isPlainObject,
     isValidStatus,
     isValidString,
-    parsePositiveId,
-    isPlainObject
+    parsePositiveId
 } from "../utils/validation.js";
-import * as ideaService from "../services/idea.service.js";
 
-const PROTECTED_UPDATE_FIELDS = ["id", "votes", "submittedBy"] as const;
+// Server-managed fields that clients are never allowed to overwrite via PATCH.
+const PROTECTED_UPDATE_FIELDS = [
+    "id",
+    "votes",
+    "submittedBy",
+    "userId"
+] as const;
 
 export async function getIdeas(
     req: Request,
@@ -19,27 +25,19 @@ export async function getIdeas(
     const { search, category, status, sort } = req.query;
 
     if (search !== undefined && !isValidString(search)) {
-        return res.status(400).json({
-            error: "Invalid search parameter"
-        });
+        return res.status(400).json({ error: "Invalid search parameter" });
     }
 
     if (category !== undefined && !isValidString(category)) {
-        return res.status(400).json({
-            error: "Invalid category parameter"
-        });
+        return res.status(400).json({ error: "Invalid category parameter" });
     }
 
     if (status !== undefined && !isValidStatus(status)) {
-        return res.status(400).json({
-            error: "Invalid status parameter"
-        });
+        return res.status(400).json({ error: "Invalid status parameter" });
     }
 
     if (sort !== undefined && sort !== "votes") {
-        return res.status(400).json({
-            error: "Invalid sort parameter"
-        });
+        return res.status(400).json({ error: "Invalid sort parameter" });
     }
 
     try {
@@ -62,11 +60,8 @@ export async function getIdeaById(
     next: NextFunction
 ) {
     const id = parsePositiveId(req.params.id);
-
     if (id === null) {
-        return res.status(400).json({
-            error: "Invalid idea ID"
-        });
+        return res.status(400).json({ error: "Invalid idea ID" });
     }
 
     try {
@@ -86,25 +81,30 @@ export async function createIdea(
     res: Response,
     next: NextFunction
 ) {
+    if (!req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+    }
+
     if (!isPlainObject(req.body)) {
         return res.status(400).json({ error: "Invalid request body" });
     }
 
-    const { title, description, submittedBy, category } = req.body;
+    const { title, description, category } = req.body;
 
     if (
         !isValidString(title, FIELD_LIMITS.title) ||
         !isValidString(description) ||
-        !isValidString(submittedBy, FIELD_LIMITS.submittedBy) ||
         !isValidString(category, FIELD_LIMITS.category)
     ) {
         return res.status(400).json({ error: "Invalid field values" });
     }
 
+    // Derive author identity from the authenticated user rather than client input.
     const newIdea: Omit<Idea, "id" | "votes" | "status"> = {
         title: title.trim(),
         description: description.trim(),
-        submittedBy: submittedBy.trim(),
+        submittedBy: req.user.name,
+        userId: req.user.id,
         category: category.trim()
     };
 
@@ -122,11 +122,8 @@ export async function updateIdea(
     next: NextFunction
 ) {
     const id = parsePositiveId(req.params.id);
-
     if (id === null) {
-        return res.status(400).json({
-            error: "Invalid idea ID"
-        });
+        return res.status(400).json({ error: "Invalid idea ID" });
     }
 
     if (!isPlainObject(req.body)) {
@@ -154,7 +151,14 @@ export async function updateIdea(
         });
     }
 
-    const editIdea: Partial<Omit<Idea, "id" | "votes" | "submittedBy">> = {};
+    // Idea owners may edit content fields, but only admins can transition status.
+    if (status !== undefined && req.user?.role !== "admin") {
+        return res.status(403).json({
+            error: "Only administrators can change idea status"
+        });
+    }
+
+    const editIdea: UpdateIdeaInput = {};
 
     if (title !== undefined) {
         if (!isValidString(title, FIELD_LIMITS.title)) {
@@ -202,11 +206,8 @@ export async function deleteIdea(
     next: NextFunction
 ) {
     const id = parsePositiveId(req.params.id);
-
     if (id === null) {
-        return res.status(400).json({
-            error: "Invalid idea ID"
-        });
+        return res.status(400).json({ error: "Invalid idea ID" });
     }
 
     try {
@@ -226,21 +227,29 @@ export async function voteForIdea(
     res: Response,
     next: NextFunction
 ) {
-    const id = parsePositiveId(req.params.id);
+    if (!req.user) {
+        return res.status(401).json({ error: "Authentication required" });
+    }
 
+    const id = parsePositiveId(req.params.id);
     if (id === null) {
-        return res.status(400).json({
-            error: "Invalid idea ID"
-        });
+        return res.status(400).json({ error: "Invalid idea ID" });
     }
 
     try {
-        const updatedIdea = await ideaService.voteForIdea(id);
-        if (!updatedIdea) {
+        const result = await ideaService.voteForIdea(id, req.user.id);
+
+        if (result.outcome === "not_found") {
             return res.status(404).json({ error: "Idea not found" });
         }
 
-        res.status(200).json(updatedIdea);
+        if (result.outcome === "already_voted") {
+            return res.status(409).json({
+                error: "You have already voted for this idea"
+            });
+        }
+
+        res.status(200).json(result.idea);
     } catch (error) {
         next(error);
     }
