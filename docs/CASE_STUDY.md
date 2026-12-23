@@ -16,7 +16,7 @@ The goal of **Innovation Sandbox** was to design and build a clean, end-to-end w
 
 ## 2. Motivation
 
-With prior experience in technology consulting, cloud engineering, and DevOps at Deloitte and current MSc Cyber Security studies at the University of Kent, I already understood infrastructure, automation, and security principles. I built this project independently to bridge the gap into **hands-on full-stack software engineering** — moving from provisioning and operating systems to designing APIs, writing relational SQL, managing frontend state in React, and testing software end to end.
+With prior experience in technology consulting, cloud engineering, and DevOps at Deloitte and current MSc Cyber Security studies at the University of Kent, I already understood infrastructure, automation, and security principles. I built this project independently to bridge the gap into **hands-on full-stack software engineering**, moving from provisioning and operating systems to designing APIs, writing relational SQL, managing frontend state in React, and testing software end to end.
 
 ---
 
@@ -111,4 +111,4 @@ Instead of mocking the database and missing real SQL or constraint bugs, the tes
 1. **Database constraints and application code work best together**: encoding invariants in PostgreSQL (`UNIQUE`, `CHECK`, composite PKs, transactions) provides a hard safety net behind application validation.
 2. **TypeScript strictness pays off across the stack**: mirroring API types between backend and frontend (and using type predicates for validation) caught potential runtime bugs like unguarded `req.user` access and unintended `status` edits before code ever ran.
 3. **Cloud/DevOps experience multiplies software engineering**: thinking about healthchecks, non-root containers, CI service databases, and reproducible setup early made the application significantly easier to test, demo, and maintain.
-4. **AI works best with engineering rigour**: using AI iteratively for design review, debugging, and refactoring accelerated learning — but verifying every claim with real tests, typechecks, and container runs remained essential.
+4. **AI works best with engineering rigour**: using AI iteratively for design review, debugging, and refactoring accelerated learning, while verifying every claim with real tests, typechecks, and container runs remained essential.

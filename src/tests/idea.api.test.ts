@@ -317,7 +317,7 @@ test("POST /api/ideas/:id/vote returns 404 for non-existent idea", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// Security test suite — Authentication
+// Security test suite: Authentication
 // ---------------------------------------------------------------------------
 
 test("POST /api/auth/register creates a new user (201)", async () => {
@@ -389,7 +389,7 @@ test("GET /api/auth/me returns authenticated user profile (200)", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// Security test suite — Authorisation
+// Security test suite: Authorisation
 // ---------------------------------------------------------------------------
 
 test("Unauthenticated user cannot modify or delete an idea (401)", async () => {
@@ -455,7 +455,7 @@ test("Administrator can change idea status (200)", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// Security test suite — Voting & data integrity
+// Security test suite: Voting & data integrity
 // ---------------------------------------------------------------------------
 
 test("Authenticated user's first vote succeeds (200)", async () => {

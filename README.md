@@ -261,9 +261,9 @@ docker compose up -d --build
 ```
 
 Docker Compose starts three services in dependency order:
-1. **`db`** (`postgres:16`) — waits for `pg_isready` healthcheck and auto-applies `database/schema.sql` on a fresh volume.
-2. **`api`** (Express + compiled TypeScript) — connects to `db:5432` and exposes `/health` on `http://localhost:3000` (override with `API_PORT=3001` if port 3000 is busy).
-3. **`web`** (React bundle served by Nginx) — waits for `api` to be healthy and serves the application at **`http://localhost:8080`** (proxying `/api/` and `/health` internally to `api:3000`).
+1. **`db`** (`postgres:16`): waits for `pg_isready` healthcheck and auto-applies `database/schema.sql` on a fresh volume.
+2. **`api`** (Express + compiled TypeScript): connects to `db:5432` and exposes `/health` on `http://localhost:3000` (override with `API_PORT=3001` if port 3000 is busy).
+3. **`web`** (React bundle served by Nginx): waits for `api` to be healthy and serves the application at **`http://localhost:8080`** (proxying `/api/` and `/health` internally to `api:3000`).
 
 ### 3. Verify & Stop
 
@@ -304,10 +304,10 @@ docker exec -i innovation-sandbox-db psql -U postgres -d innovation_sandbox_test
 In two terminals:
 
 ```bash
-# Terminal 1 — Express API (port 3000 with hot reload)
+# Terminal 1: Express API (port 3000 with hot reload)
 npm run dev
 
-# Terminal 2 — React + Vite dev server (port 5173, proxies /api and /health to :3000)
+# Terminal 2: React + Vite dev server (port 5173, proxies /api and /health to :3000)
 npm run dev --prefix frontend
 ```
 
@@ -350,13 +350,13 @@ Workflow hardening includes `permissions: contents: read` (least privilege) and 
 Throughout this project I used AI tools intentionally as a **learning, debugging, and code-review partner** rather than a black-box code generator:
 - Designing and iterating on architecture, SQL transactions, and error handling while reviewing and testing every change locally.
 - Using AI to critique edge cases (such as `ILIKE` wildcard escaping, concurrent vote race conditions, non-admin status update ordering, and multi-stage Docker caching).
-- Taking ownership of verifying behaviour against real PostgreSQL databases, automated tests, and containerised builds — and ensuring I can explain every layer of the codebase independently.
+- Taking ownership of verifying behaviour against real PostgreSQL databases, automated tests, and containerised builds, and ensuring I can explain every layer of the codebase independently.
 
 ---
 
 ## Technical Challenges & Lessons Learned
 
-1. **Preventing race conditions in voting**: A naive `SELECT` followed by `INSERT` and `UPDATE` allows concurrent requests from the same user to double-vote. Combining a PostgreSQL transaction (`BEGIN` / `SELECT ... FOR UPDATE`), a composite primary key on `idea_votes`, and `ON CONFLICT DO NOTHING` guarantees atomic single-vote enforcement — verified with a `Promise.all` concurrency test.
+1. **Preventing race conditions in voting**: A naive `SELECT` followed by `INSERT` and `UPDATE` allows concurrent requests from the same user to double-vote. Combining a PostgreSQL transaction (`BEGIN` / `SELECT ... FOR UPDATE`), a composite primary key on `idea_votes`, and `ON CONFLICT DO NOTHING` guarantees atomic single-vote enforcement, verified with a `Promise.all` concurrency test.
 2. **Schema drift between code and local containers**: Adding `user_id` and `idea_votes` to `database/schema.sql` caused `500` errors on existing Docker volumes because Postgres's `/docker-entrypoint-initdb.d/` only executes on brand-new volumes. Applying idempotent DDL (`IF NOT EXISTS`) resolved this and highlighted why production apps adopt versioned migration tools.
 3. **Separating ownership from admin privileges**: Letting owners edit their own ideas while blocking them from modifying `status` required splitting coarse route-level ownership checks (`authorizeIdeaManagement`) from field-level role checks (`req.user?.role !== "admin"`) and tightening TypeScript types (`UpdateIdeaInput`).
 4. **Optimising multi-stage Docker builds**: Running `npm ci` once in the builder stage followed by `npm prune --omit=dev` avoided duplicate registry downloads, kept devDependencies out of the runtime image, and cut rebuild times significantly.
